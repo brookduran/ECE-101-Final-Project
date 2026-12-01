@@ -5,6 +5,9 @@
     EXTRA CREDIT:
     (must be fully functioning for any extra credit pts)
 
+
+	@@@@@@@@@ COMPLETE @@@@@@@@@@
+
         a) (4 points) Random placement of treasures and traps
             When the game starts, the program must randomly place all four treasures with the
             following policies:
@@ -15,15 +18,21 @@
                 - Every occupied location must be stored in the corresponding Treasure struct.
                 - If a randomly generated position is invalid, the program must try another position.
         
+	@@@@@@@@@ COMPLETE @@@@@@@@@@
+
         b) (2 points) Lives
             The player starts a game with 3 lives.
             If the player discovers a Trap, it costs one life. When
             number of lives reaches 0, the game is over
 
+	@@@@@@@@@ INCOMPLETE @@@@@@@@@@
+
         c) (2 points) Direction Hint
             Give the player a hint on which direction the nearest undiscovered treasure is. 
             Possible directions are NORTH (top of the map), SOUTH, EAST (on the right side of the map),
             WEST, NORTH-EAST, NORTH-WEST, SOUTH-EAST SOUTH-WEST.
+
+	@@@@@@@@@ INCOMPLETE @@@@@@@@@@
 
         d) (4 points) Treasure Radar
             Indicate whether a treasure is within a certain distance.
@@ -36,12 +45,13 @@
                 The distance is calculated using Manhattan distance which is
                     distance = |playerRow – treasureRow| + |playerCol – treasureCol|
 */
+
 /*
     Algorithm
 
     will need - 
 
-        int xx = rand() % 3; for choosing map 1,2, or 3 
+        int xx = rand() % 3 + 1; for choosing map 1,2, or 3 
         (will return 1,2, or 3)
 
 
@@ -258,6 +268,7 @@
 */
 
 #include <stdio.h>
+#include <string.h>
 #include <stdlib.h>
 #include <time.h>
 
@@ -273,61 +284,110 @@ typedef struct Treasure_s{
 } Treasure;
 
 /*
-    display map function -  INCOMPLETE
-    display game-over function - INCOMPLETE
-    display status function -  INCOMPLETE
-    choose/generate map function -  INCOMPLETE
-    discover coordinate function -  INCOMPLETE
+    display map function -  COMPLETE
+    display game-over function - COMPLETE
+    display status function -  COMPLETE
+    choose/generate map function -  COMPLETE
+    discover coordinate function -  COMPLETE
         takes in the coords,
         checks if they're in bounds,
         checks if they're already discovered,
         calls the necessary functions based on what's found
-    activate trap function -  INCOMPLETE
+    activate trap function -  COMPLETE
         include life deduction
-    activate treasure function -  INCOMPLETE
+    activate treasure function -  COMPLETE
     activate hint function -  INCOMPLETE
 */
 void display_welcome ();
-void display_stats ();
+void display_stats (int score, int moves_remaining, int hints_remaining, int lives);
 void display_menu ();
-void display_map ();
-void display_game_over ();
-int is_game_over();
-void generate_map ();
-void discover_coordinate ();
-void activate_trap ();
-void activate_treasure ();
-void activate_hint ();
-void activate_empty();
+void display_map (char map[10][10]);
+void display_game_over (char full_map[10][10], Treasure all_treasures[7], int score, int moves, int hints, int lives, int quit);
+int is_game_over(Treasure all_treasures[7], int moves, int lives);
+void generate_map (int num, char map[10][10], Treasure all_treasures[7]);
+void generate_empty_map (char map[10][10]);
+void discover_coordinate (int x, int y, char full_map[10][10], char player_map[10][10], Treasure all_treasures[7], int* valid, int* score, int* moves, int* lives);
+void activate_trap (int x, int y, char full_map[10][10], char player_map[10][10], Treasure all_treasures[], int* score, int* moves, int* lives);
+void activate_treasure (int x, int y, char full_map[10][10], char player_map[10][10], Treasure all_treasures[], int* score, int* moves);
+void activate_hint (int x, int y, char full_map[10][10], char player_map[10][10], int* hints_left);
+void activate_empty(int x, int y, char player_map[10][10], int* score, int* moves);
 
 int main(void) {
 
     // initiallize random numbers
     srand(time(NULL)); 
 
+	int randomNum = rand() % 3 + 1;
+
     // initialize board
-	Treasure map[10][10];
+	char full_map[10][10];
+	char player_map[10][10];
     // initialize treasures
+	Treasure all_treasures[7];
     // randomly place treasures (or generate map)
+
+	generate_empty_map(player_map);
+
+	generate_map(randomNum, full_map, all_treasures);
+
+	// generate_map(1, full_map, all_treasures);
 
     // initializing stats
     int score = 0, moves = 25;
-    int hints_remaining = 3;
+    int hints = 3;
     int x_coord_entered = 0, y_coord_entered = 0;
-    char command_entered = ' ';
+	int lives = 3;
+	int valid = 0, quit = 0;
 
     // display instructions
 
+	display_welcome();
+
     /* GAME LOOP */
-    // display board
-    // display status
-    // get player input
-    // validate input
-    // investigate location
-    // update score/status
-    // check game-over condition
-    // |
-    //display final results
+
+	while(!is_game_over(all_treasures, moves, lives) && !quit){
+
+		// display board
+
+		display_map(player_map);
+
+		// display status
+
+		display_stats(score, moves, hints, lives);
+
+		// get player input
+
+		do{
+
+			printf("Enter a location (row(0-9) and col(0-9)) or -1 -1 to Quit\n");
+
+			scanf("%d %d", &x_coord_entered, &y_coord_entered);
+
+			// validate input
+
+			if (x_coord_entered == -1 && y_coord_entered == -1){
+
+				quit = 1;
+				valid = 1;
+
+			}
+			else {
+
+				//investigate location
+
+				discover_coordinate(x_coord_entered, y_coord_entered, full_map, player_map, all_treasures, &valid, &score, &moves, &lives);
+
+			}
+
+		}while (!valid);
+
+	}
+
+	printf("\n");
+
+	display_map(player_map);
+
+	display_game_over(full_map, all_treasures, score, moves, hints, lives, quit);
 
     return 0;
 }
@@ -340,17 +400,18 @@ void display_welcome (){
     printf("Your mission is to find\n");
     printf("Golden Idol (2 cells) - 100 points\n");
     printf("Silver Chest (3 cells) - 150 points\n");
-    printf("Ancient Artifact (4 cells) - 200 points");
-    printf("Diamond Vault (4 cells) - 200 points");
-    printf("xxx xxx Beware of Traps xxx xxx");
+    printf("Ancient Artifact (4 cells) - 200 points\n");
+    printf("Diamond Vault (4 cells) - 200 points\n");
+    printf("xxx xxx Beware of Traps xxx xxx\n");
 
 }
 
-void display_stats (int score, int moves_remaining, int hints_remaining){
+void display_stats (int score, int moves_remaining, int hints_remaining, int lives){
 
     printf("Score: %d\n", score);
     printf("Moves Remaining: %d\n", moves_remaining);
-    printf("Hint Uses Remaining: %d", hints_remaining);
+	printf("Lives Remaining: %d\n", lives);
+    printf("Hint Uses Remaining: %d\n", hints_remaining);
 
 }
 
@@ -370,7 +431,7 @@ void display_menu (){
 /*general function arg order*/
 /*coords (x, y), full map, discovered map, treasure arrays, modified values, const values*/
 
-void display_map (Treasure map[10][10]){
+void display_map (char map[10][10]){
 
 /*
 
@@ -399,12 +460,12 @@ void display_map (Treasure map[10][10]){
 
 */
 
-	printf("	0   1   2   3   4   5   6   7   8   9\n");
+	printf("	  0   1   2   3   4   5   6   7   8   9\n");
 	printf("	|---------------------------------------|\n");
 
 	for (int i = 0; i < 10; i ++){
 
-		printf("%d   ", i);
+		printf("    %d   ", i);
 
 		for (int j = 0; j < 10; j ++){
 
@@ -414,24 +475,122 @@ void display_map (Treasure map[10][10]){
 
 		printf("|\n");
 
+		printf("	|---------------------------------------|\n");
+
 	}
-
-	printf("	|---------------------------------------|\n");
-
 
 }
 
 /*general function arg order*/
 /*coords (x, y), full map, discovered map, treasure arrays, modified values, const values*/
 
-void display_game_over ();
-int is_game_over(Treasure* all_treasures[15], Treasure* discovered_treasures[15], int moves, int lives){
+void display_game_over (char full_map[10][10], Treasure all_treasures[7], int score, int moves, int hints, int lives, int quit){
+
+	int trapsDiscovered = 0, treasuresFound = 0;
+
+	for (int i = 0; i < 4; i ++){
+
+		if(all_treasures[i].complete == 1){
+
+			treasuresFound ++;
+
+		}
+
+	}
+
+	printf("\n");
+
+	if (treasuresFound == 4){
+
+		printf("--- Congrats! You found all 4 treasures ---\n");
+
+
+	}
+	else if(moves <= 0){
+
+		printf("--- You used up all 25 moves ---\n");
+
+	}
+	else if (lives <= 0){
+
+		printf("--- You used up all 3 lives ---\n");
+
+	}
+	else if (quit == 1){
+
+		printf("--- You quit the game ---\n");
+
+	}
+
+	printf("\n");
+
+	//banner
+
+	printf("======================================\n");
+	
+	printf("   GAME RESULTS\n");
+
+	printf("======================================\n");
+
+	//stats
+
+	for (int i = 0; i < 4; i ++){
+
+		printf("%s\n", all_treasures[i].name);
+
+		printf("  Cells discovered: %d/%d\n", all_treasures[i].discoveredCells, all_treasures[i].size);
+
+		if (all_treasures[i].complete){
+
+			printf("  Status: COMPLETED ***\n");
+
+		}
+		else {
+
+			printf("  Status: INCOMPLETE\n");
+
+		}
+
+	}
+
+	printf("---------------------------------------\n");
+
+	for (int i = 4; i < 7; i ++){
+
+		if(all_treasures[i].complete == 1){
+
+			trapsDiscovered ++;
+
+		}
+
+	}
+
+	printf("Final Score:\t%d\n", score);
+
+	printf("Moves Used:\t%d\n", 25 - moves);	
+
+	printf("Treasures Found:  %d\n", treasuresFound);
+
+	printf("Traps Discovered:  %d\n", trapsDiscovered);
+
+	//reveal map
+
+	printf("======================================\n");
+
+	printf("   Hidden Treasure Map\n");
+
+	printf("======================================\n");
+
+	display_map(full_map);
+
+}
+int is_game_over(Treasure all_treasures[7], int moves, int lives){
 
 	int notComplete = 0;
 
-	for (int i = 0; i < 13; i++){ //check up until the traps [G,G,S,S,S,A,A,A,A,D,D,D,D,T,T,T] so 0 to 12
+	for (int i = 0; i < 4; i++){ //check up until the traps
 
-		if(all_treasures[i]->complete != 1){
+		if(all_treasures[i].complete != 1){
 
 			notComplete++;
 
@@ -451,7 +610,21 @@ int is_game_over(Treasure* all_treasures[15], Treasure* discovered_treasures[15]
 	}
 
 }
-void generate_map (int num, Treasure* map[10][10], Treasure* all_treasures[16]){
+
+void generate_map (int num, char map[10][10], Treasure all_treasures[7]){
+
+	// for all maps
+
+	//making entire map empty first
+		generate_empty_map(map);
+
+		for (int i = 0; i < 7; i ++){
+
+			all_treasures[i].discoveredCells = 0;
+			all_treasures[i].complete = 0;
+
+		}
+
 
 /*
 	Map 1 (given)
@@ -489,442 +662,420 @@ void generate_map (int num, Treasure* map[10][10], Treasure* all_treasures[16]){
 */
 
 	if(num == 1){ //map 1 (required to be exactly as given)
-
-		//making entire map empty first
-		for(int i = 0; i < 10; i ++){
-
-			for (int j = 0; j < 10; j ++){
-
-				// *map[i][j]->name = "Empty";
-				// map[i][j]->symbol = '.'; // empty
-				// *map[i][j]->row = i;
-				// *map[i][j]->col = j;
-				// map[i][j]->value = 0;
-
-			}
-
-		}
+		
 		/*
 		[0,1,2,3,4,5,6]
 		[G,S,A,D,T,T,T]
 		*/
 
-		*all_treasures[0]->name = "Golden Idol";
-		all_treasures[0]->row[0] = 1; //G
-		all_treasures[0]->col[0] = 2;
-		all_treasures[0]->row[1] = 1;
-		all_treasures[0]->col[1] = 3;
-		all_treasures[0]->symbol = 'G';
-		all_treasures[0]->value = 100;
-		all_treasures[0]->size = 2;
+		strcpy(all_treasures[0].name, "Golden Idol");
+		all_treasures[0].row[0] = 1; //G
+		all_treasures[0].col[0] = 2;
+		all_treasures[0].row[1] = 1;
+		all_treasures[0].col[1] = 3;
+		all_treasures[0].symbol = 'G';
+		all_treasures[0].value = 100;
+		all_treasures[0].size = 2;
 
-		*all_treasures[1]->name = "Silver Chest";
-		all_treasures[1]->row[0] = 4; //S
-		all_treasures[1]->col[0] = 2;
-		all_treasures[1]->row[1] = 5;
-		all_treasures[1]->col[1] = 2;
-		all_treasures[1]->row[2] = 6;
-		all_treasures[1]->col[2] = 2;
-		all_treasures[1]->symbol = 'S';
-		all_treasures[1]->value = 150;
-		all_treasures[1]->size = 3;
+		strcpy(all_treasures[1].name, "Silver Chest");
+		all_treasures[1].row[0] = 4; //S
+		all_treasures[1].col[0] = 2;
+		all_treasures[1].row[1] = 5;
+		all_treasures[1].col[1] = 2;
+		all_treasures[1].row[2] = 6;
+		all_treasures[1].col[2] = 2;
+		all_treasures[1].symbol = 'S';
+		all_treasures[1].value = 150;
+		all_treasures[1].size = 3;
 
-		*all_treasures[2]->name = "Ancient Artifact";
-		all_treasures[2]->row[0] = 2; //A
-		all_treasures[2]->col[0] = 7;
-		all_treasures[2]->row[1] = 3;
-		all_treasures[2]->col[1] = 7;
-		all_treasures[2]->row[2] = 4;
-		all_treasures[2]->col[2] = 7;
-		all_treasures[2]->row[3] = 5;
-		all_treasures[2]->col[3] = 7;
-		all_treasures[2]->symbol = 'A';
-		all_treasures[2]->value = 200;
-		all_treasures[2]->size = 4;
+		strcpy(all_treasures[2].name, "Ancient Artifact");
+		all_treasures[2].row[0] = 2; //A
+		all_treasures[2].col[0] = 7;
+		all_treasures[2].row[1] = 3;
+		all_treasures[2].col[1] = 7;
+		all_treasures[2].row[2] = 4;
+		all_treasures[2].col[2] = 7;
+		all_treasures[2].row[3] = 5;
+		all_treasures[2].col[3] = 7;
+		all_treasures[2].symbol = 'A';
+		all_treasures[2].value = 200;
+		all_treasures[2].size = 4;
 
-		*all_treasures[3]->name = "Diamond Vault";
-		all_treasures[3]->row[0] = 8; //D
-		all_treasures[3]->col[0] = 3;
-		all_treasures[3]->row[1] = 8;
-		all_treasures[3]->col[1] = 4;
-		all_treasures[3]->row[2] = 8;
-		all_treasures[3]->col[2] = 5;
-		all_treasures[3]->row[3] = 8;
-		all_treasures[3]->col[3] = 6;
-		all_treasures[3]->symbol = 'D';
-		all_treasures[3]->value = 200;
-		all_treasures[3]->size = 4;
+		strcpy(all_treasures[3].name, "Diamond Vault");
+		all_treasures[3].row[0] = 8; //D
+		all_treasures[3].col[0] = 3;
+		all_treasures[3].row[1] = 8;
+		all_treasures[3].col[1] = 4;
+		all_treasures[3].row[2] = 8;
+		all_treasures[3].col[2] = 5;
+		all_treasures[3].row[3] = 8;
+		all_treasures[3].col[3] = 6;
+		all_treasures[3].symbol = 'D';
+		all_treasures[3].value = 200;
+		all_treasures[3].size = 4;
 
-		*all_treasures[4]->name = "Trap";
-		all_treasures[4]->row[0] = 1; //T
-		all_treasures[4]->col[0] = 6;
-		all_treasures[4]->symbol = 'T';
-		all_treasures[4]->value = -50;
-		all_treasures[4]->size = 1;
+		strcpy(all_treasures[4].name, "Trap");
+		all_treasures[4].row[0] = 1; //T
+		all_treasures[4].col[0] = 6;
+		all_treasures[4].symbol = 'T';
+		all_treasures[4].value = -50;
+		all_treasures[4].size = 1;
 
-		*all_treasures[5]->name = "Trap";
-		all_treasures[5]->row[0] = 3; //T
-		all_treasures[5]->col[0] = 1;
-		all_treasures[5]->symbol = 'T';
-		all_treasures[5]->value = -50;
-		all_treasures[5]->size = 1;
+		strcpy(all_treasures[5].name, "Trap");
+		all_treasures[5].row[0] = 3; //T
+		all_treasures[5].col[0] = 1;
+		all_treasures[5].symbol = 'T';
+		all_treasures[5].value = -50;
+		all_treasures[5].size = 1;
 
-		*all_treasures[6]->name = "Trap";
-		all_treasures[6]->row[0] = 5; //T
-		all_treasures[6]->col[0] = 4;
-		all_treasures[6]->symbol = 'T';
-		all_treasures[6]->value = -50;
-		all_treasures[6]->size = 1;
-
-		//put treasure in map
-
-		for (int i = 0; i < 16; i ++){
-
-			// map[*all_treasures[i]->row][*all_treasures[i]->col]->symbol = all_treasures[i]->symbol;
-			// *map[*all_treasures[i]->row][*all_treasures[i]->col]->name = all_treasures[i]->name;
-			// map[*all_treasures[i]->row][*all_treasures[i]->col]->value = all_treasures[i]->value;
-			// *map[*all_treasures[i]->row][*all_treasures[i]->col]->row = all_treasures[i]->row;
-			// *map[*all_treasures[i]->row][*all_treasures[i]->col]->col= all_treasures[i]->col;
-			// map[*all_treasures[i]->row][*all_treasures[i]->col]->size = all_treasures[i]->size;
-
-		}
+		strcpy(all_treasures[6].name, "Trap");
+		all_treasures[6].row[0] = 5; //T
+		all_treasures[6].col[0] = 4;
+		all_treasures[6].symbol = 'T';
+		all_treasures[6].value = -50;
+		all_treasures[6].size = 1;
 
 	}
 	else if (num == 2){ //map 2
 
-		//making entire map empty first
-		for(int i = 0; i < 10; i ++){
+		strcpy(all_treasures[0].name, "Golden Idol");
+		all_treasures[0].row[0] = 6; //G
+		all_treasures[0].col[0] = 1;
+		all_treasures[0].row[1] = 7;
+		all_treasures[0].col[1] = 1;
+		all_treasures[0].symbol = 'G';
+		all_treasures[0].value = 100;
+		all_treasures[0].size = 2;
 
-			for (int j = 0; j < 10; j ++){
+		strcpy(all_treasures[1].name, "Silver Chest");
+		all_treasures[1].row[0] = 3; //S
+		all_treasures[1].col[0] = 2;
+		all_treasures[1].row[1] = 3;
+		all_treasures[1].col[1] = 3;
+		all_treasures[1].row[2] = 3;
+		all_treasures[1].col[2] = 4;
+		all_treasures[1].symbol = 'S';
+		all_treasures[1].value = 150;
+		all_treasures[1].size = 3;
 
-				// *map[i][j]->name = "Empty";
-				// map[i][j]->symbol = '.'; // empty
-				// *map[i][j]->row = i;
-				// *map[i][j]->col = j;
-				// map[i][j]->value = 0;
+		strcpy(all_treasures[2].name, "Ancient Artifact");
+		all_treasures[2].row[0] = 8; //A
+		all_treasures[2].col[0] = 6;
+		all_treasures[2].row[1] = 8;
+		all_treasures[2].col[1] = 7;
+		all_treasures[2].row[2] = 8;
+		all_treasures[2].col[2] = 8;
+		all_treasures[2].row[3] = 8;
+		all_treasures[2].col[3] = 9;
+		all_treasures[2].symbol = 'A';
+		all_treasures[2].value = 200;
+		all_treasures[2].size = 4;
 
-			}
+		strcpy(all_treasures[3].name, "Diamond Vault");
+		all_treasures[3].row[0] = 6; //D
+		all_treasures[3].col[0] = 5;
+		all_treasures[3].row[1] = 7;
+		all_treasures[3].col[1] = 5;
+		all_treasures[3].row[2] = 8;
+		all_treasures[3].col[2] = 5;
+		all_treasures[3].row[3] = 9;
+		all_treasures[3].col[3] = 5;
+		all_treasures[3].symbol = 'D';
+		all_treasures[3].value = 200;
+		all_treasures[3].size = 4;
 
-		}
+		strcpy(all_treasures[4].name, "Trap");
+		all_treasures[4].row[0] = 3; //T
+		all_treasures[4].col[0] = 1;
+		all_treasures[4].symbol = 'T';
+		all_treasures[4].value = -50;
+		all_treasures[4].size = 1;
 
-		*all_treasures[0]->name = "Golden Idol";
-		all_treasures[0]->row[0] = 6; //G
-		all_treasures[0]->col[0] = 1;
-		all_treasures[0]->row[1] = 7;
-		all_treasures[0]->col[1] = 1;
-		all_treasures[0]->symbol = 'G';
-		all_treasures[0]->value = 100;
-		all_treasures[0]->size = 2;
+		strcpy(all_treasures[5].name, "Trap");
+		all_treasures[5].row[0] = 1; //T
+		all_treasures[5].col[0] = 7;
+		all_treasures[5].symbol = 'T';
+		all_treasures[5].value = -50;
+		all_treasures[5].size = 1;
 
-		*all_treasures[1]->name = "Silver Chest";
-		all_treasures[1]->row[0] = 3; //S
-		all_treasures[1]->col[0] = 2;
-		all_treasures[1]->row[1] = 3;
-		all_treasures[1]->col[1] = 3;
-		all_treasures[1]->row[2] = 3;
-		all_treasures[1]->col[2] = 4;
-		all_treasures[1]->symbol = 'S';
-		all_treasures[1]->value = 150;
-		all_treasures[1]->size = 3;
-
-		*all_treasures[2]->name = "Ancient Artifact";
-		all_treasures[2]->row[0] = 8; //A
-		all_treasures[2]->col[0] = 6;
-		all_treasures[2]->row[1] = 8;
-		all_treasures[2]->col[1] = 7;
-		all_treasures[2]->row[2] = 8;
-		all_treasures[2]->col[2] = 8;
-		all_treasures[2]->row[3] = 8;
-		all_treasures[2]->col[3] = 9;
-		all_treasures[2]->symbol = 'A';
-		all_treasures[2]->value = 200;
-		all_treasures[2]->size = 4;
-
-		*all_treasures[3]->name = "Diamond Vault";
-		all_treasures[3]->row[0] = 6; //D
-		all_treasures[3]->col[0] = 5;
-		all_treasures[3]->row[1] = 7;
-		all_treasures[3]->col[1] = 5;
-		all_treasures[3]->row[2] = 8;
-		all_treasures[3]->col[2] = 5;
-		all_treasures[3]->row[3] = 9;
-		all_treasures[3]->col[3] = 5;
-		all_treasures[3]->symbol = 'D';
-		all_treasures[3]->value = 200;
-		all_treasures[3]->size = 4;
-
-		*all_treasures[4]->name = "Trap";
-		all_treasures[4]->row[0] = 3; //T
-		all_treasures[4]->col[0] = 1;
-		all_treasures[4]->symbol = 'T';
-		all_treasures[4]->value = -50;
-		all_treasures[4]->size = 1;
-
-		*all_treasures[5]->name = "Trap";
-		all_treasures[5]->row[0] = 1; //T
-		all_treasures[5]->col[0] = 7;
-		all_treasures[5]->symbol = 'T';
-		all_treasures[5]->value = -50;
-		all_treasures[5]->size = 1;
-
-		*all_treasures[6]->name = "Trap";
-		all_treasures[6]->row[0] = 5; //T
-		all_treasures[6]->col[0] = 5;
-		all_treasures[6]->symbol = 'T';
-		all_treasures[6]->value = -50;
-		all_treasures[6]->size = 1;
-
-		//put treasure in map
-
-		for (int i = 0; i < 16; i ++){
-
-			// map[*all_treasures[i]->row][*all_treasures[i]->col]->symbol = all_treasures[i]->symbol;
-			// *map[*all_treasures[i]->row][*all_treasures[i]->col]->name = all_treasures[i]->name;
-			// map[*all_treasures[i]->row][*all_treasures[i]->col]->value = all_treasures[i]->value;
-			// *map[*all_treasures[i]->row][*all_treasures[i]->col]->row = all_treasures[i]->row;
-			// *map[*all_treasures[i]->row][*all_treasures[i]->col]->col= all_treasures[i]->col;
-			// map[*all_treasures[i]->row][*all_treasures[i]->col]->size = all_treasures[i]->size;
-
-		}
-
+		strcpy(all_treasures[6].name, "Trap");
+		all_treasures[6].row[0] = 5; //T
+		all_treasures[6].col[0] = 5;
+		all_treasures[6].symbol = 'T';
+		all_treasures[6].value = -50;
+		all_treasures[6].size = 1;
 
 	}
 	else if (num == 3){ //map 3
 
-		//making entire map empty first
-		for(int i = 0; i < 10; i ++){
+		strcpy(all_treasures[0].name, "Golden Idol");
+		all_treasures[0].row[0] = 0; //G
+		all_treasures[0].col[0] = 9;
+		all_treasures[0].row[1] = 1;
+		all_treasures[0].col[1] = 9;
+		all_treasures[0].symbol = 'G';
+		all_treasures[0].value = 100;
+		all_treasures[0].size = 2;
 
-			for (int j = 0; j < 10; j ++){
+		strcpy(all_treasures[1].name, "Silver Chest");
+		all_treasures[1].row[0] = 5; //S
+		all_treasures[1].col[0] = 1;
+		all_treasures[1].row[1] = 6;
+		all_treasures[1].col[1] = 1;
+		all_treasures[1].row[2] = 7;
+		all_treasures[1].col[2] = 1;
+		all_treasures[1].symbol = 'S';
+		all_treasures[1].value = 150;
+		all_treasures[1].size = 3;
 
-				// *map[i][j]->name = "Empty";
-				// map[i][j]->symbol = '.'; // empty
-				// *map[i][j]->row = i;
-				// *map[i][j]->col = j;
-				// map[i][j]->value = 0;
+		strcpy(all_treasures[2].name, "Ancient Artifact");
+		all_treasures[2].row[0] = 6; //A
+		all_treasures[2].col[0] = 5;
+		all_treasures[2].row[1] = 7;
+		all_treasures[2].col[1] = 5;
+		all_treasures[2].row[2] = 8;
+		all_treasures[2].col[2] = 5;
+		all_treasures[2].row[3] = 9;
+		all_treasures[2].col[3] = 5;
+		all_treasures[2].symbol = 'A';
+		all_treasures[2].value = 200;
+		all_treasures[2].size = 4;
 
-			}
+		strcpy(all_treasures[3].name, "Diamond Vault");
+		all_treasures[3].row[0] = 2; //D
+		all_treasures[3].col[0] = 3;
+		all_treasures[3].row[1] = 2;
+		all_treasures[3].col[1] = 4;
+		all_treasures[3].row[2] = 2;
+		all_treasures[3].col[2] = 5;
+		all_treasures[3].row[3] = 2;
+		all_treasures[3].col[3] = 6;
+		all_treasures[3].symbol = 'D';
+		all_treasures[3].value = 200;
+		all_treasures[3].size = 4;
 
-		}
+		strcpy(all_treasures[4].name, "Trap");
+		all_treasures[4].row[0] = 8; //T
+		all_treasures[4].col[0] = 4;
+		all_treasures[4].symbol = 'T';
+		all_treasures[4].value = -50;
+		all_treasures[4].size = 1;
 
-		*all_treasures[0]->name = "Golden Idol";
-		all_treasures[0]->row[0] = 0; //G
-		all_treasures[0]->col[0] = 9;
-		all_treasures[0]->row[1] = 1;
-		all_treasures[0]->col[1] = 9;
-		all_treasures[0]->symbol = 'G';
-		all_treasures[0]->value = 100;
-		all_treasures[0]->size = 2;
+		strcpy(all_treasures[5].name, "Trap");
+		all_treasures[5].row[0] = 2; //T
+		all_treasures[5].col[0] = 1;
+		all_treasures[5].symbol = 'T';
+		all_treasures[5].value = -50;
+		all_treasures[5].size = 1;
 
-		*all_treasures[1]->name = "Silver Chest";
-		all_treasures[1]->row[0] = 5; //S
-		all_treasures[1]->col[0] = 1;
-		all_treasures[1]->row[1] = 6;
-		all_treasures[1]->col[1] = 1;
-		all_treasures[1]->row[2] = 7;
-		all_treasures[1]->col[2] = 1;
-		all_treasures[1]->symbol = 'S';
-		all_treasures[1]->value = 150;
-		all_treasures[1]->size = 3;
-
-		*all_treasures[2]->name = "Ancient Artifact";
-		all_treasures[2]->row[0] = 6; //A
-		all_treasures[2]->col[0] = 5;
-		all_treasures[2]->row[1] = 7;
-		all_treasures[2]->col[1] = 5;
-		all_treasures[2]->row[2] = 8;
-		all_treasures[2]->col[2] = 5;
-		all_treasures[2]->row[3] = 9;
-		all_treasures[2]->col[3] = 5;
-		all_treasures[2]->symbol = 'A';
-		all_treasures[2]->value = 200;
-		all_treasures[2]->size = 4;
-
-		*all_treasures[3]->name = "Diamond Vault";
-		all_treasures[3]->row[0] = 2; //D
-		all_treasures[3]->col[0] = 3;
-		all_treasures[3]->row[1] = 2;
-		all_treasures[3]->col[1] = 4;
-		all_treasures[3]->row[2] = 2;
-		all_treasures[3]->col[2] = 5;
-		all_treasures[3]->row[3] = 2;
-		all_treasures[3]->col[3] = 6;
-		all_treasures[3]->symbol = 'D';
-		all_treasures[3]->value = 200;
-		all_treasures[3]->size = 4;
-
-		*all_treasures[4]->name = "Trap";
-		all_treasures[4]->row[0] = 8; //T
-		all_treasures[4]->col[0] = 4;
-		all_treasures[4]->symbol = 'T';
-		all_treasures[4]->value = -50;
-		all_treasures[4]->size = 1;
-
-		*all_treasures[5]->name = "Trap";
-		all_treasures[5]->row[0] = 2; //T
-		all_treasures[5]->col[0] = 1;
-		all_treasures[5]->symbol = 'T';
-		all_treasures[5]->value = -50;
-		all_treasures[5]->size = 1;
-
-		*all_treasures[6]->name = "Trap";
-		all_treasures[6]->row[0] = 3; //T
-		all_treasures[6]->col[0] = 8;
-		all_treasures[6]->symbol = 'T';
-		all_treasures[6]->value = -50;
-		all_treasures[6]->size = 1;
-
-		//put treasure in map
-
-		for (int i = 0; i < 16; i ++){
-
-			// map[*all_treasures[i]->row][*all_treasures[i]->col]->symbol = all_treasures[i]->symbol;
-			// *map[*all_treasures[i]->row][*all_treasures[i]->col]->name = all_treasures[i]->name;
-			// map[*all_treasures[i]->row][*all_treasures[i]->col]->value = all_treasures[i]->value;
-			// *map[*all_treasures[i]->row][*all_treasures[i]->col]->row = all_treasures[i]->row;
-			// *map[*all_treasures[i]->row][*all_treasures[i]->col]->col= all_treasures[i]->col;
-			// map[*all_treasures[i]->row][*all_treasures[i]->col]->size = all_treasures[i]->size;
-
-		}
-
+		strcpy(all_treasures[6].name, "Trap");
+		all_treasures[6].row[0] = 3; //T
+		all_treasures[6].col[0] = 8;
+		all_treasures[6].symbol = 'T';
+		all_treasures[6].value = -50;
+		all_treasures[6].size = 1;
 
 	}
 	else { //randomly generate map
 
-		/* NEEDS FIXING DUE TO MISUNDERSTANDING ABOUT ROW AND COL */
-		/* ALSO THE LOGIC IS JUST WRONG */
 
-		//random coords from 0 to 9
 		int rand_x = 0, rand_y = 0;
 
-		for (int i = 0; i < 16; i++){
+		for (int i = 0; i < 7; i++){
 
-			rand_x = rand() % 10; //rand() % (N + 1)
-			rand_y = rand() % 10;
+			if (i == 0){// G
 
-			if (i == 0 || i == 1){// G
+				for (int j = 0; j < all_treasures[i].size; j ++){
 
-				*all_treasures[i]->name = "Golden Idol";
-				*all_treasures[i]->row = rand_x; //G
-				*all_treasures[i]->col = rand_y;
-				all_treasures[i]->symbol = 'G';
-				all_treasures[i]->value = 100;
-				all_treasures[i]->size = 2;
+					rand_x = rand() % 10; //rand() % (N + 1)
+					rand_y = rand() % 10;
 
-			}
-			else if (i >= 2 && i <= 4){// S
+					strcpy(all_treasures[i].name, "Golden Idol");
+					all_treasures[i].row[j] = rand_x; //G
+					all_treasures[i].col[j] = rand_y;
+					all_treasures[i].symbol = 'G';
+					all_treasures[i].value = 100;
+					all_treasures[i].size = 2;
 
-				*all_treasures[i]->name = "Silver Chest";
-				*all_treasures[i]->row = rand_x; //S
-				*all_treasures[i]->col = rand_y;
-				all_treasures[i]->symbol = 'S';
-				all_treasures[i]->value = 150;
-				all_treasures[i]->size = 3;
+				}
 
 			}
-			else if (i >= 5 && i <= 8){// A
+			else if (i == 1){// S
 
-				*all_treasures[i]->name = "Ancient Artifact";
-				*all_treasures[i]->row = rand_x; //A
-				*all_treasures[i]->col = rand_y;
-				all_treasures[i]->symbol = 'A';
-				all_treasures[i]->value = 200;
-				all_treasures[i]->size = 4;
+				for (int j = 0; j < all_treasures[i].size; j ++){
 
-			}
-			else if (i >= 9 && i <= 12){// D
+					rand_x = rand() % 10; //rand() % (N + 1)
+					rand_y = rand() % 10;
 
-				*all_treasures[i]->name = "Diamond Vault";
-				*all_treasures[i]->row = rand_x; //D
-				*all_treasures[i]->col = rand_y;
-				all_treasures[i]->symbol = 'D';
-				all_treasures[i]->value = 200;
-				all_treasures[i]->size = 4;
+					strcpy(all_treasures[i].name, "Silver Chest");
+					all_treasures[i].row[j] = rand_x; //S
+					all_treasures[i].col[j] = rand_y;
+					all_treasures[i].symbol = 'S';
+					all_treasures[i].value = 150;
+					all_treasures[i].size = 3;
+
+				}
 
 			}
-			else if (i >= 13 && i <= 15){// T
+			else if (i == 2){// A
 
-				*all_treasures[i]->name = "Trap";
-				*all_treasures[i]->row = rand_x; //T
-				*all_treasures[i]->col = rand_y;
-				all_treasures[i]->symbol = 'T';
-				all_treasures[i]->value = -50;
-				all_treasures[i]->size = 1;
+				for (int j = 0; j < all_treasures[i].size; j ++){
 
-			}
+					rand_x = rand() % 10; //rand() % (N + 1)
+					rand_y = rand() % 10;
 
-		}
+					strcpy(all_treasures[i].name, "Ancient Artifact");
+					all_treasures[i].row[j] = rand_x; //A
+					all_treasures[i].col[j] = rand_y;
+					all_treasures[i].symbol = 'A';
+					all_treasures[i].value = 200;
+					all_treasures[i].size = 4;
 
-		//populate map here
-
-		//making entire map empty first
-		for(int i = 0; i < 10; i ++){
-
-			for (int j = 0; j < 10; j ++){
-
-				*map[i][j]->name = "Empty";
-				map[i][j]->symbol = '.'; // empty
-				*map[i][j]->row = i;
-				*map[i][j]->col = j;
-				map[i][j]->value = 0;
+				}
 
 			}
+			else if (i == 3){// D
 
-		}
+				for (int j = 0; j < all_treasures[i].size; j ++){
 
-		//populate treasures
-		for (int i = 0; i < 16; i ++){
+					rand_x = rand() % 10; //rand() % (N + 1)
+					rand_y = rand() % 10;
 
-			map[*all_treasures[i]->row][*all_treasures[i]->col]->symbol = all_treasures[i]->symbol;
-			*map[*all_treasures[i]->row][*all_treasures[i]->col]->name = all_treasures[i]->name;
-			map[*all_treasures[i]->row][*all_treasures[i]->col]->value = all_treasures[i]->value;
-			*map[*all_treasures[i]->row][*all_treasures[i]->col]->row = all_treasures[i]->row;
-			*map[*all_treasures[i]->row][*all_treasures[i]->col]->col= all_treasures[i]->col;
-			map[*all_treasures[i]->row][*all_treasures[i]->col]->size = all_treasures[i]->size;
+					strcpy(all_treasures[i].name, "Diamond Vault");
+					all_treasures[i].row[j] = rand_x; //D
+					all_treasures[i].col[j] = rand_y;
+					all_treasures[i].symbol = 'D';
+					all_treasures[i].value = 200;
+					all_treasures[i].size = 4;
+
+				}
+
+			}
+			else if (i == 4){// T
+
+				for (int j = 0; j < all_treasures[i].size; j ++){
+
+					rand_x = rand() % 10; //rand() % (N + 1)
+					rand_y = rand() % 10;
+
+					strcpy(all_treasures[i].name, "Trap");
+					all_treasures[i].row[j] = rand_x; //T
+					all_treasures[i].col[j] = rand_y;
+					all_treasures[i].symbol = 'T';
+					all_treasures[i].value = -50;
+					all_treasures[i].size = 1;
+
+				}
+
+			}
+			else if (i == 5){// T
+
+				for (int j = 0; j < all_treasures[i].size; j ++){
+
+					rand_x = rand() % 10; //rand() % (N + 1)
+					rand_y = rand() % 10;
+
+					strcpy(all_treasures[i].name, "Trap");
+					all_treasures[i].row[j] = rand_x; //T
+					all_treasures[i].col[j] = rand_y;
+					all_treasures[i].symbol = 'T';
+					all_treasures[i].value = -50;
+					all_treasures[i].size = 1;
+
+				}
+
+			}
+			else if (i == 6){// T
+
+				for (int j = 0; j < all_treasures[i].size; j ++){
+
+					rand_x = rand() % 10; //rand() % (N + 1)
+					rand_y = rand() % 10;
+
+					strcpy(all_treasures[i].name, "Trap");
+					all_treasures[i].row[j] = rand_x; //T
+					all_treasures[i].col[j] = rand_y;
+					all_treasures[i].symbol = 'T';
+					all_treasures[i].value = -50;
+					all_treasures[i].size = 1;
+
+				}
+
+			}
 
 		}
 
 	}
 
+
+	// for all the maps
+
+	//put treasure in map
+
+		for(int i = 0; i < 7; i ++){ // 7 items
+
+			for (int j = 0; j < all_treasures[i].size; j ++){ // however big the item is
+
+				map[all_treasures[i].row[j]][all_treasures[i].col[j]] = all_treasures[i].symbol;
+
+			}
+		}
+
 }
 
-void activate_empty(int x, int y, Treasure* discovered_map[10][10], int* score, int* moves){
+void generate_empty_map (char map[10][10]){
+
+	for(int i = 0; i < 10; i ++){
+
+			for (int j = 0; j < 10; j ++){
+
+				map[i][j] = '.'; 
+
+			}
+
+		}
+	
+}
+
+void activate_empty(int x, int y, char player_map[10][10], int* score, int* moves){
 
 	printf("Nothing found!\n");
 
-	*discovered_map[x][y]->name = "Empty";
-	*discovered_map[x][y]->row = x; // .
-	*discovered_map[x][y]->col = y;
-	discovered_map[x][y]->symbol = '.';
-	discovered_map[x][y]->value = 0;
-	discovered_map[x][y]->size = 1;
+	player_map[x][y] = 'O';
 
-
-	moves --;
-
-	printf("Score: %d", score);
-	printf("Moves remaining: %d", moves);
+	(*moves) --;
 
 }
 
-void discover_coordinate (int x, int y, Treasure* full_map[10][10], Treasure* undiscovered_map[10][10], Treasure* all_treasures[15], Treasure* undiscovered_treasures[15], int* valid, int* score, int* moves){ 
+void discover_coordinate (int x, int y, char full_map[10][10], char player_map[10][10], Treasure all_treasures[7], int* valid, int* score, int* moves, int* lives){ 
 
 
+	if ((x < 0 || x > 9) || (y < 0 || y > 9)){
 
-	if(undiscovered_map[x][y]->symbol != 'O'){ //if the coordinate is undiscovered
+		*valid = 0; // out of bounds
 
-		if(full_map[x][y]->symbol == 'T'){
+	}
+	else if(player_map[x][y] == '.'){ //if the coordinate is undiscovered
 
-			activate_trap(x,y,&full_map,&undiscovered_map,&all_treasures,&undiscovered_treasures,&score,&moves);
+		if(full_map[x][y] == 'T'){
+
+			printf("\n");
+
+			activate_trap(x,y,full_map,player_map,all_treasures,score,moves,lives);
 
 		}
-		else if (full_map[x][y]->symbol == '.'){
+		else if (full_map[x][y] == '.'){
 
-			activate_empty(x, y, &undiscovered_map, &score, &moves);
+			printf("\n");
+
+			activate_empty(x, y, player_map, score, moves);
 
 		}
 		else{
 
-			activate_treasure(); //INCOMPLETE
+			printf("\n");
+
+			activate_treasure(x,y,full_map,player_map,all_treasures,score,moves);
 
 		}
 
@@ -944,78 +1095,81 @@ void discover_coordinate (int x, int y, Treasure* full_map[10][10], Treasure* un
 /*general function arg order*/
 /*coords (x, y), full map, discovered map, treasure arrays, modified values, const values*/
 
-void activate_trap (int x, int y, Treasure* full_map[10][10], Treasure* discovered_map[10][10], Treasure* all_treasures[], Treasure* discovered_treasures[], int* score, int* moves){
+void activate_trap (int x, int y, char full_map[10][10], char player_map[10][10], Treasure all_treasures[], int* score, int* moves, int* lives){
 
-	if (full_map[x][y]->symbol == 'T'){
+	if (full_map[x][y] == 'T'){
 
 		printf("@@@ TRAP HIT!!! @@@\n");
 		printf("Value: -50\n");
 
-		*discovered_map[x][y]->name = "Trap";
-		*discovered_map[x][y]->row = x; //T
-		*discovered_map[x][y]->col = y;
-		discovered_map[x][y]->symbol = 'T';
-		discovered_map[x][y]->value = -50;
-		discovered_map[x][y]->size = 1;
+		player_map[x][y] = 'T';
 
 		int found = 0;
-		for(int i = 13; i <= 15; i ++){
+		for(int i = 4; i <= 6; i ++){ // traps are only in 4-6
 
-			if (discovered_treasures[i]->complete == 0 && found == 0){ 
+			if (all_treasures[i].row[0] == x && all_treasures[i].col[0] == y){ 
 
-				//add to discovered treasures and mark complete (traps complete immediately after found)
-				discovered_treasures[i]->complete = 1;
-				*discovered_treasures[i]->name = "Trap";
-				*discovered_treasures[i]->row = x; //T
-				*discovered_treasures[i]->col = y;
-				discovered_treasures[i]->symbol = 'T';
-				discovered_treasures[i]->value = -50;
-				discovered_treasures[i]->size = 1;
+				all_treasures[i].complete = 1;
+				all_treasures[i].discoveredCells ++;
 
-				found ++;
 
 			}
 
 		}
 
-		for(int i = 13; i <= 15; i ++){
+		(*score) -= 50;
 
-			if (discovered_treasures[i]->complete == 0 && found == 0){
+		(*moves) --;
 
-				all_treasures[i]->complete = 1; // mark complete in all_treasures
-
-				found ++;
-
-			}
-
-		}
-
-		*score -= 50;
-		discovered_map[x][y]->discoveredCells ++;
-		*moves --;
+		(*lives) --;
 
 	}
 
 }
-void activate_treasure (){ 
+void activate_treasure (int x, int y, char full_map[10][10], char player_map[10][10], Treasure all_treasures[], int* score, int* moves){ 
 
-	// treasures only complete after all of their section is found
-	//ex. both G, all 3 S, all 4 A, etc.
+	player_map[x][y] = full_map[x][y];
 
-	//check which symbol is at the given coord
-	//check how many others of the symbol have been discovered in discovered_treasures
-	//add treasure to discovered_treasures
-	//if all of its kind have now been found,
-		//mark all of its kind complete
-		//add to score
-		//display completion message
+	printf("*** TREASURE HIT! ***\n");
+
+	for (int i = 0; i < 4; i ++){
+
+		if (all_treasures[i].symbol == full_map[x][y]){
+
+			all_treasures[i].discoveredCells ++;
+
+			if(all_treasures[i].discoveredCells != all_treasures[i].size){
+
+				printf("You found part of %s!\n", all_treasures[i].name);
+				printf("%s: %d/%d cells discovered.\n", all_treasures[i].name, all_treasures[i].discoveredCells, all_treasures[i].size);
+
+			}
+			else if(all_treasures[i].discoveredCells == all_treasures[i].size){
+
+				printf("*** TREASURE COMPLETED! ***\n");
+				printf("You found %s\n", all_treasures[i].name);
+				printf("Value: %d points\n", all_treasures[i].value);
+
+				all_treasures[i].complete = 1;
+
+				(*score) += all_treasures[i].value;
+
+			}
+
+		}
+
+	}
+
+	printf("\n");
+
+	(*moves) --;
 	
 }
 
 /*general function arg order*/
 /*coords (x, y), full map, discovered map, treasure arrays, modified values, const values*/
 
-void activate_hint (int x, int y, Treasure full_map[10][10], Treasure discovered_map[10][10], int* hints_left){
+void activate_hint (int x, int y, char full_map[10][10], char player_map[10][10], int* hints_left){
 
 	int distance = 0;
 
@@ -1030,9 +1184,9 @@ void activate_hint (int x, int y, Treasure full_map[10][10], Treasure discovered
 
 		// DETERMINE HINT HERE
 
-		*hints_left--;
+		(*hints_left) --;
 
-		printf("Hint uses remaining: %d", hints_left);
+		printf("Hint uses remaining: %d\n", *hints_left);
 
 	}
 	else {
