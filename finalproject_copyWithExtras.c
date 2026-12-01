@@ -312,7 +312,7 @@ typedef struct Treasure_s{
     activate hint function -  INCOMPLETE
 */
 void display_welcome ();
-void display_stats (int score, int moves_remaining, int hints_remaining, int lives);
+void display_stats (int score, int moves_remaining, int hints_remaining, int lives, int radarAttempts);
 void display_menu ();
 void display_map (char map[10][10]);
 void display_game_over (char full_map[10][10], Treasure all_treasures[7], int score, int moves, int hints, int lives, int quit);
@@ -322,8 +322,10 @@ void generate_empty_map (char map[10][10]);
 void discover_coordinate (int x, int y, char full_map[10][10], char player_map[10][10], Treasure all_treasures[7], int* valid, int* score, int* moves, int* lives);
 void activate_trap (int x, int y, char full_map[10][10], char player_map[10][10], Treasure all_treasures[], int* score, int* moves, int* lives);
 void activate_treasure (int x, int y, char full_map[10][10], char player_map[10][10], Treasure all_treasures[], int* score, int* moves);
-void activate_hint (int x, int y, char full_map[10][10], char player_map[10][10], int* hints_left);
+void activate_hint (int playerX, int playerY, char player_map[10][10], Treasure all_treasures[7], int* hints_left);
 void activate_empty(int x, int y, char player_map[10][10], int* score, int* moves);
+void activate_radar(int playerX, int playerY, char player_map[10][10], Treasure all_treasures[7], int* radarAttempts);
+void findNearestTreasure(int playerX, int playerY, int* returnX, int* returnY, int* returnDistance, char player_map[10][10], Treasure all_treasures[7]);
 
 int main(void) {
 
@@ -351,8 +353,10 @@ int main(void) {
     int score = 0, moves = 25;
     int hints = 3;
     int x_coord_entered = 0, y_coord_entered = 0;
-	int lives = 3;
+	int lives = 3, radarAttempts = 2;
 	int valid = 0, quit = 0;
+	char choice = ' ';
+	int newDisplay = 1;
 
     // display instructions
 
@@ -362,39 +366,111 @@ int main(void) {
 
 	while(!is_game_over(all_treasures, moves, lives) && !quit){
 
-		// display board
+		if(newDisplay){
 
-		display_map(player_map);
+			// display board
 
-		// display status
+			display_map(player_map);
 
-		display_stats(score, moves, hints, lives);
+			// display status
 
-		// get player input
+			display_stats(score, moves, hints, lives, radarAttempts);
 
-		do{
+		}
+		
 
-			printf("Enter a location (row(0-9) and col(0-9)) or -1 -1 to Quit\n");
+		// display menu
 
-			scanf("%d %d", &x_coord_entered, &y_coord_entered);
+		display_menu();
 
-			// validate input
+		// get player choice
 
-			if (x_coord_entered == -1 && y_coord_entered == -1){
+		scanf(" %c", &choice);
 
-				quit = 1;
-				valid = 1;
+		printf("\n");
 
-			}
-			else {
+		/*Menu Choice Options*/
+		// R = Radar
+		// I = Investigate
+		// H = Hint
 
-				//investigate location
+		switch (choice)
+		{
+		case 'R':
+		case 'r':
+			
+			// using the last coords entered for current spot
 
-				discover_coordinate(x_coord_entered, y_coord_entered, full_map, player_map, all_treasures, &valid, &score, &moves, &lives);
+			activate_radar(x_coord_entered, y_coord_entered, player_map, all_treasures, &radarAttempts);
 
-			}
+			printf("\n");
 
-		}while (!valid);
+			newDisplay = 0;
+
+			break;
+
+		case 'I': // investigate
+		case 'i':
+
+				// get player input
+
+			do{
+
+				printf("Enter a location (row(0-9) and col(0-9)) or -1 -1 to Quit\n");
+
+				scanf("%d %d", &x_coord_entered, &y_coord_entered);
+
+				// validate input
+
+				if (x_coord_entered == -1 && y_coord_entered == -1){
+
+					quit = 1;
+					valid = 1;
+
+				}
+				else {
+
+					//investigate location
+
+					discover_coordinate(x_coord_entered, y_coord_entered, full_map, player_map, all_treasures, &valid, &score, &moves, &lives);
+
+				}
+
+			}while (!valid);
+
+			newDisplay = 1;
+			
+			break;
+		
+		case 'H': //Hint
+		case 'h':
+		
+			activate_hint(x_coord_entered, y_coord_entered, player_map, all_treasures, &hints);
+			
+			printf("\n");
+
+			newDisplay = 0;
+
+			break;
+
+		case 'Q': // Quit
+		case 'q':
+
+			quit = 1;
+
+			newDisplay = 0;
+			
+			break;
+
+		default:
+
+			printf("Invalid Command\n");
+
+			newDisplay = 0;
+			
+			break;
+
+		}
 
 	}
 
@@ -421,11 +497,12 @@ void display_welcome (){
 
 }
 
-void display_stats (int score, int moves_remaining, int hints_remaining, int lives){
+void display_stats (int score, int moves_remaining, int hints_remaining, int lives, int radarAttempts){
 
     printf("Score: %d\n", score);
     printf("Moves Remaining: %d\n", moves_remaining);
 	printf("Lives Remaining: %d\n", lives);
+	printf("Radar Uses Remaining: %d\n", radarAttempts);
     printf("Hint Uses Remaining: %d\n", hints_remaining);
 
 }
@@ -440,6 +517,9 @@ void display_menu (){
 	printf("R = Radar\n");
 	printf("I = Investigate\n");
 	printf("H = Hint\n");
+	printf("Q = Quit\n");
+
+	printf("\n");
 
 }
 
@@ -1167,20 +1247,110 @@ void activate_treasure (int x, int y, char full_map[10][10], char player_map[10]
 /*general function arg order*/
 /*coords (x, y), full map, discovered map, treasure arrays, modified values, const values*/
 
-void activate_hint (int x, int y, char full_map[10][10], char player_map[10][10], int* hints_left){
+void findNearestTreasure(int playerX, int playerY, int* returnX, int* returnY, int* returnDistance, char player_map[10][10], Treasure all_treasures[7]){
 
-	int distance = 0;
+	int manhattan = 0, minManhattan = 100;
+	int closestIndex = -1, closestX = -1, closestY = -1;
+
+	for(int i = 0; i < 4; i ++){ // just looping treasure
+
+		for(int j = 0; j < all_treasures[i].size; j ++){
+
+			if(player_map[all_treasures[i].row[j]][all_treasures[i].col[j]] == '.'){
+
+				manhattan = abs(playerX - all_treasures[i].row[j]) + abs(playerY - all_treasures[i].col[j]);
+
+				if (manhattan < minManhattan){
+
+					minManhattan = manhattan;
+
+					closestIndex = i;
+					closestX = all_treasures[i].row[j];
+					closestY = all_treasures[i].col[j];
+
+				} 
+
+			}
+
+		}
+
+	}
+
+	*returnX = closestX;
+	*returnY = closestY;
+	*returnDistance = minManhattan;
+
+}
+
+void activate_radar(int playerX, int playerY, char player_map[10][10], Treasure all_treasures[7], int* radarAttempts){
+
+	int returnX, returnY, distance;
+
+	printf("================================\n");
+	printf("   TREASURE RADAR\n");
+	printf("================================\n");
+
+	if((*radarAttempts) < 1){
+
+		printf("\nNo radar attempts remaining.\n");
+
+	}
+	else{
+
+		printf("\nYour current location: (%d,%d)\n", playerX, playerY);
+
+		printf("\nNearest undiscovered treasure:\n");
+
+		findNearestTreasure(playerX, playerY, &returnX, &returnY, &distance, player_map, all_treasures);
+
+		printf("Distance: %d cells\n", distance);
+
+		(*radarAttempts) --;
+
+		printf("\nRadar uses remaining: %d\n", *radarAttempts);
+
+	}
+
+	printf("================================\n");
+
+}
+
+void activate_hint (int playerX, int playerY, char player_map[10][10], Treasure all_treasures[7], int* hints_left){
+
+	int distance, returnX, returnY;
 
 	printf("================================\n");
 	printf("HINTs\n");
 	printf("================================\n");
 
-	if (*hints_left > 0){
+	if ((*hints_left) > 0){
 
-		printf("Your current location: (%d,%d)\n", x, y);
+		findNearestTreasure(playerX, playerY, &returnX, &returnY, &distance, player_map, all_treasures);
+
+		printf("Your current location: (%d,%d)\n", playerX, playerY);
 		printf("The nearest treasure is\n");
 
-		// DETERMINE HINT HERE
+		/*
+		
+		DIRECTION DETERMINATIONS
+
+			N
+
+		W		E
+			
+			S
+
+		*/
+
+		if(returnX < playerX && returnY == playerY) printf("to the NORTH\n");
+		else if(returnX == playerX && returnY > playerY) printf("to the EAST\n");
+		else if(returnX > playerX && returnY == playerY) printf("to the SOUTH\n");
+		else if(returnX == playerX && returnY < playerY) printf("to the WEST\n");
+
+		else if(returnX < playerX && returnY > playerY) printf("to the NORTH-EAST\n");
+		else if(returnX < playerX && returnY < playerY) printf("to the NORTH-WEST\n");
+		else if(returnX > playerX && returnY > playerY) printf("to the SOUTH-EAST\n");
+		else if(returnX > playerX && returnY < playerY) printf("to the SOUTH-WEST\n");
 
 		(*hints_left) --;
 
