@@ -1,49 +1,12 @@
 //Brooklynn Bluto
 //7 Dec 2026
+
 /*
-
-    EXTRA CREDIT:
-    (must be fully functioning for any extra credit pts)
-
-
-	@@@@@@@@@ COMPLETE @@@@@@@@@@
-
-        a) (4 points) Random placement of treasures and traps
-            When the game starts, the program must randomly place all four treasures with the
-            following policies:
-                
-                - The entire treasures and traps must remain inside the 10 × 10 board.
-                - All Treasures and Traps cannot overlap.
-                - The program must randomly choose horizontal or vertical orientation.
-                - Every occupied location must be stored in the corresponding Treasure struct.
-                - If a randomly generated position is invalid, the program must try another position.
-        
-	@@@@@@@@@ COMPLETE @@@@@@@@@@
-
-        b) (2 points) Lives
-            The player starts a game with 3 lives.
-            If the player discovers a Trap, it costs one life. When
-            number of lives reaches 0, the game is over
-
-	@@@@@@@@@ INCOMPLETE @@@@@@@@@@
-
-        c) (2 points) Direction Hint
-            Give the player a hint on which direction the nearest undiscovered treasure is. 
-            Possible directions are NORTH (top of the map), SOUTH, EAST (on the right side of the map),
-            WEST, NORTH-EAST, NORTH-WEST, SOUTH-EAST SOUTH-WEST.
-
-	@@@@@@@@@ INCOMPLETE @@@@@@@@@@
-
-        d) (4 points) Treasure Radar
-            Indicate whether a treasure is within a certain distance.
-            
-                Because treasures occupy multiple cells,
-                the radar should calculate the distance to the
-                nearest undiscovered cell of any treasure.
-                the radar does not identify the treasure's name, its exact location, its size, or the direction
-
-                The distance is calculated using Manhattan distance which is
-                    distance = |playerRow – treasureRow| + |playerCol – treasureCol|
+	THIS IS THE FULLY FUNCTIONAL BASE FOR THE FINAL PROJECT OF ECE 101
+	FURTHER WORK TO INCLUDE EXTRA CREDIT FUNCTIONS SUCH AS HINTS AND RADAR
+	MUST BE IMPLIMENTED IN THE COPY OF THIS PROJECT
+	DO NOT MODIFY FROM HERE
+	11/30/2026
 */
 
 /*
@@ -317,6 +280,8 @@ int main(void) {
     // initiallize random numbers
     srand(time(NULL)); 
 
+	rand(); // trying to see if this helps
+
 	int randomNum = rand() % 3 + 1;
 
     // initialize board
@@ -410,8 +375,8 @@ void display_stats (int score, int moves_remaining, int hints_remaining, int liv
 
     printf("Score: %d\n", score);
     printf("Moves Remaining: %d\n", moves_remaining);
-	printf("Lives Remaining: %d\n", lives);
-    printf("Hint Uses Remaining: %d\n", hints_remaining);
+	// printf("Lives Remaining: %d\n", lives);
+    // printf("Hint Uses Remaining: %d\n", hints_remaining);
 
 }
 
@@ -511,11 +476,11 @@ void display_game_over (char full_map[10][10], Treasure all_treasures[7], int sc
 		printf("--- You used up all 25 moves ---\n");
 
 	}
-	else if (lives <= 0){
+	// else if (lives <= 0){
 
-		printf("--- You used up all 3 lives ---\n");
+	// 	printf("--- You used up all 3 lives ---\n");
 
-	}
+	// }
 	else if (quit == 1){
 
 		printf("--- You quit the game ---\n");
@@ -598,7 +563,7 @@ int is_game_over(Treasure all_treasures[7], int moves, int lives){
 
 	}
 
-	if(notComplete == 0 || moves == 0 || lives == 0){ //if all treasures were complete (except for traps), out of moves, or out of lives
+	if(notComplete == 0 || moves == 0 /*|| lives == 0*/){ //if all treasures were complete (except for traps), out of moves, or out of lives
 
 		return 1; // game over
 
@@ -876,137 +841,6 @@ void generate_map (int num, char map[10][10], Treasure all_treasures[7]){
 		all_treasures[6].size = 1;
 
 	}
-	else { //randomly generate map
-
-
-		int rand_x = 0, rand_y = 0;
-
-		for (int i = 0; i < 7; i++){
-
-			if (i == 0){// G
-
-				for (int j = 0; j < all_treasures[i].size; j ++){
-
-					rand_x = rand() % 10; //rand() % (N + 1)
-					rand_y = rand() % 10;
-
-					strcpy(all_treasures[i].name, "Golden Idol");
-					all_treasures[i].row[j] = rand_x; //G
-					all_treasures[i].col[j] = rand_y;
-					all_treasures[i].symbol = 'G';
-					all_treasures[i].value = 100;
-					all_treasures[i].size = 2;
-
-				}
-
-			}
-			else if (i == 1){// S
-
-				for (int j = 0; j < all_treasures[i].size; j ++){
-
-					rand_x = rand() % 10; //rand() % (N + 1)
-					rand_y = rand() % 10;
-
-					strcpy(all_treasures[i].name, "Silver Chest");
-					all_treasures[i].row[j] = rand_x; //S
-					all_treasures[i].col[j] = rand_y;
-					all_treasures[i].symbol = 'S';
-					all_treasures[i].value = 150;
-					all_treasures[i].size = 3;
-
-				}
-
-			}
-			else if (i == 2){// A
-
-				for (int j = 0; j < all_treasures[i].size; j ++){
-
-					rand_x = rand() % 10; //rand() % (N + 1)
-					rand_y = rand() % 10;
-
-					strcpy(all_treasures[i].name, "Ancient Artifact");
-					all_treasures[i].row[j] = rand_x; //A
-					all_treasures[i].col[j] = rand_y;
-					all_treasures[i].symbol = 'A';
-					all_treasures[i].value = 200;
-					all_treasures[i].size = 4;
-
-				}
-
-			}
-			else if (i == 3){// D
-
-				for (int j = 0; j < all_treasures[i].size; j ++){
-
-					rand_x = rand() % 10; //rand() % (N + 1)
-					rand_y = rand() % 10;
-
-					strcpy(all_treasures[i].name, "Diamond Vault");
-					all_treasures[i].row[j] = rand_x; //D
-					all_treasures[i].col[j] = rand_y;
-					all_treasures[i].symbol = 'D';
-					all_treasures[i].value = 200;
-					all_treasures[i].size = 4;
-
-				}
-
-			}
-			else if (i == 4){// T
-
-				for (int j = 0; j < all_treasures[i].size; j ++){
-
-					rand_x = rand() % 10; //rand() % (N + 1)
-					rand_y = rand() % 10;
-
-					strcpy(all_treasures[i].name, "Trap");
-					all_treasures[i].row[j] = rand_x; //T
-					all_treasures[i].col[j] = rand_y;
-					all_treasures[i].symbol = 'T';
-					all_treasures[i].value = -50;
-					all_treasures[i].size = 1;
-
-				}
-
-			}
-			else if (i == 5){// T
-
-				for (int j = 0; j < all_treasures[i].size; j ++){
-
-					rand_x = rand() % 10; //rand() % (N + 1)
-					rand_y = rand() % 10;
-
-					strcpy(all_treasures[i].name, "Trap");
-					all_treasures[i].row[j] = rand_x; //T
-					all_treasures[i].col[j] = rand_y;
-					all_treasures[i].symbol = 'T';
-					all_treasures[i].value = -50;
-					all_treasures[i].size = 1;
-
-				}
-
-			}
-			else if (i == 6){// T
-
-				for (int j = 0; j < all_treasures[i].size; j ++){
-
-					rand_x = rand() % 10; //rand() % (N + 1)
-					rand_y = rand() % 10;
-
-					strcpy(all_treasures[i].name, "Trap");
-					all_treasures[i].row[j] = rand_x; //T
-					all_treasures[i].col[j] = rand_y;
-					all_treasures[i].symbol = 'T';
-					all_treasures[i].value = -50;
-					all_treasures[i].size = 1;
-
-				}
-
-			}
-
-		}
-
-	}
-
 
 	// for all the maps
 
@@ -1169,6 +1003,7 @@ void activate_treasure (int x, int y, char full_map[10][10], char player_map[10]
 /*general function arg order*/
 /*coords (x, y), full map, discovered map, treasure arrays, modified values, const values*/
 
+/*
 void activate_hint (int x, int y, char full_map[10][10], char player_map[10][10], int* hints_left){
 
 	int distance = 0;
@@ -1198,3 +1033,4 @@ void activate_hint (int x, int y, char full_map[10][10], char player_map[10][10]
 	printf("================================\n");
 
 }
+*/
